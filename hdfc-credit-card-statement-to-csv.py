@@ -42,11 +42,17 @@ def get_forex_rate(forex_amount, inr_amount):
     return round(rate, 2)
 
 
-def get_amount(amount):
+def get_credit(amount):
+    credit = "0"
     if "CR" in amount.upper():
-        amount = f'-{amount.replace("Cr", "")}'
-    return f'{amount.replace(",", "").strip()}'
+        credit = f'{amount.replace("Cr", "")}'
+    return credit.replace(",", "").strip()
 
+def get_debit(amount):
+    debit = "0"
+    if not "CR" in amount.upper():
+        debit = f'{amount.replace("Cr", "")}'
+    return debit.replace(",", "").strip()
 
 def get_transaction(row, is_domestic):
     # The amount is in the second last column
@@ -57,8 +63,10 @@ def get_transaction(row, is_domestic):
     transaction["description"] = row[1]
     transaction["currency"] = get_currency(row[1], is_domestic)
     transaction["forex_amount"] = get_forex_amount(row[1], is_domestic)
-    transaction["forex_rate"] = get_forex_rate(forex_amount = get_forex_amount(row[1], is_domestic), inr_amount = get_amount(row[amount_index]))
-    transaction["amount"] = get_amount(row[amount_index])
+    transaction["forex_rate"] = get_forex_rate(forex_amount = get_forex_amount(row[1], is_domestic), inr_amount = row[amount_index])
+    #transaction["amount"] = get_amount(row[amount_index])
+    transaction["credit"] = get_credit(row[amount_index])
+    transaction["debit"] = get_debit(row[amount_index])
     transaction["type"] = "Credit" if "Cr" in row[amount_index] else "Debit"
 
     return transaction
@@ -111,7 +119,7 @@ def convert_file():
                     continue
                 transactions.append(get_transaction(row, is_domestic = False))
 
-    fields = ["date", "currency", "description", "forex_amount", "forex_rate", "amount", "type"]
+    fields = ["date", "currency", "description", "forex_amount", "forex_rate", "credit", "debit", "type"]
 
     with open(output_file_path.get(), 'w') as csv_file:
         writer = csv.DictWriter(csv_file, quoting=csv.QUOTE_ALL, fieldnames=fields)
